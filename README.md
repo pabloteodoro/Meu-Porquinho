@@ -6,7 +6,7 @@ Bot de finanças pessoais que funciona como uma planilha dentro do chat. Ele ent
 - **Áudio:** "Olá meu porquinho, adicionar 30 reais gasto na categoria entretenimento"
 - **Foto ou PDF de comprovante:** Pix, nota fiscal, cupom do cartão
 
-Comandos: `/resumo`, `/extrato`, `/desfazer`, `/apagar 12`, `/planilha`, `/categorias`, `/ajuda`.
+Comandos: `/resumo`, `/extrato`, `/desfazer`, `/apagar 12`, `/planilha`, `/categorias`, `/backup`, `/ajuda`.
 
 ## Como funciona
 
@@ -67,15 +67,9 @@ Pronto, agora é só falar com o porquinho! 🐷
 - **Jeito de interpretar:** as instruções da IA ficam na função `instrucoes()` em `src/core/ia.ts`.
 - **Modelo:** troque `GEMINI_MODEL` no `.env`. Use um modelo "Flash", que é rápido e entende imagem e áudio.
 
-## Produção (deixar ligado)
+## Produção (deixar ligado 24h)
 
-```bash
-npm run build
-npm start
-```
-
-Para rodar 24h, dá para usar o `pm2` no seu PC (`npm i -g pm2 && pm2 start dist/index.js --name porquinho`)
-ou subir numa VPS barata. O banco fica em `dados/porquinho.db`: **faça backup desse arquivo**.
+Veja o **[DEPLOY.md](DEPLOY.md)**: passo a passo para subir o bot de graça na Oracle Cloud.
 
 ## Próximas etapas
 

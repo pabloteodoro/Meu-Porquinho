@@ -1,5 +1,7 @@
 import { Bot, InlineKeyboard, InputFile, type Context } from "grammy";
 import { config } from "../config.js";
+import { copiaDoBanco } from "../core/db.js";
+import { hoje } from "../core/formato.js";
 import { apagar, processar, type Entrada, type Resposta } from "../core/porquinho.js";
 
 const LIMITE_ARQUIVO = 20 * 1024 * 1024; // a API de bots do Telegram só baixa até 20 MB
@@ -26,6 +28,16 @@ export function criarBotTelegram(): Bot {
   });
 
   const usuarioDe = (ctx: Context) => `tg:${ctx.from!.id}`;
+
+  // Backup do banco: só o dono (primeiro ID da lista) pode pedir
+  bot.command("backup", async (ctx) => {
+    if (String(ctx.from!.id) !== config.telegramPermitidos[0]) {
+      await ctx.reply("🔒 Só o dono do bot pode pedir o backup.");
+      return;
+    }
+    await ctx.replyWithChatAction("upload_document").catch(() => {});
+    await enviarBackup(bot, ctx.chat.id);
+  });
 
   bot.on("message:text", (ctx) =>
     responder(ctx, { usuario: usuarioDe(ctx), tipo: "texto", texto: ctx.message.text }),
@@ -105,6 +117,33 @@ async function responder(ctx: Context, entrada: Entrada) {
   }
 }
 
+async function enviarBackup(bot: Bot, chatId: number | string) {
+  await bot.api.sendDocument(chatId, new InputFile(copiaDoBanco(), `porquinho-backup-${hoje()}.db`), {
+    caption: "💾 Backup do porquinho. Guarde este arquivo: para restaurar, é só colocá-lo em dados/porquinho.db.",
+  });
+}
+
+/** Todo dia, na hora BACKUP_DIARIO_HORA (no fuso configurado), manda o banco para o dono. */
+function agendarBackupDiario(bot: Bot) {
+  const dono = config.telegramPermitidos[0];
+  if (config.backupHora === null || !dono) return;
+
+  const horaAgora = new Intl.DateTimeFormat("en-US", { timeZone: config.fuso, hour: "numeric", hourCycle: "h23" });
+  let ultimoEnvio = "";
+
+  setInterval(async () => {
+    const dia = hoje();
+    if (Number(horaAgora.format(new Date())) !== config.backupHora || ultimoEnvio === dia) return;
+    try {
+      await enviarBackup(bot, dono);
+      ultimoEnvio = dia;
+      console.log(`[telegram] backup diário enviado (${dia})`);
+    } catch (e) {
+      console.error("[telegram] falha no backup diário:", e);
+    }
+  }, 10 * 60 * 1000).unref(); // unref: não segura o processo aberto quando o bot para
+}
+
 export async function iniciarTelegram() {
   const bot = criarBotTelegram();
   await bot.api.setMyCommands([
@@ -114,8 +153,10 @@ export async function iniciarTelegram() {
     { command: "apagar", description: "Apaga um lançamento pelo número (ex: /apagar 12)" },
     { command: "planilha", description: "Baixa a planilha Excel (ex: /planilha tudo)" },
     { command: "categorias", description: "Lista as categorias" },
+    { command: "backup", description: "Manda uma cópia do banco de dados" },
     { command: "ajuda", description: "O que eu sei fazer" },
   ]);
+  agendarBackupDiario(bot);
   process.once("SIGINT", () => bot.stop());
   process.once("SIGTERM", () => bot.stop());
   console.log("🐷 Porquinho no ar pelo Telegram!");

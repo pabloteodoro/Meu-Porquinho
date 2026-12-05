@@ -18,6 +18,14 @@ function lista(nome: string): string[] {
     .filter(Boolean);
 }
 
+/** Hora do backup diário (0 a 23), ou null se estiver desligado. */
+function horaDoBackup(): number | null {
+  const valor = (process.env.BACKUP_DIARIO_HORA ?? "3").trim().toLowerCase();
+  if (valor === "" || valor === "off") return null;
+  const hora = Number(valor);
+  return Number.isInteger(hora) && hora >= 0 && hora <= 23 ? hora : null;
+}
+
 export const config = {
   telegramToken: process.env.TELEGRAM_TOKEN?.trim() ?? "",
   geminiApiKey: obrigatoria("GEMINI_API_KEY"),
@@ -25,4 +33,5 @@ export const config = {
   telegramPermitidos: lista("TELEGRAM_USUARIOS_PERMITIDOS"),
   caminhoBanco: process.env.CAMINHO_BANCO?.trim() || "./dados/porquinho.db",
   fuso: process.env.FUSO_HORARIO?.trim() || "America/Sao_Paulo",
+  backupHora: horaDoBackup(),
 };

@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { config } from "../config.js";
 
 export type TipoLancamento = "gasto" | "receita";
@@ -76,4 +77,15 @@ export function apagar(usuario: string, id: number): Lancamento | undefined {
   const l = buscar(usuario, id);
   if (l) stApagar.run({ id, usuario });
   return l;
+}
+
+/** Cópia consistente do banco (funciona mesmo com o bot rodando e o WAL aberto). */
+export function copiaDoBanco(): Buffer {
+  const destino = join(tmpdir(), `porquinho-backup-${Date.now()}.db`);
+  try {
+    db.exec(`VACUUM INTO '${destino.replace(/'/g, "''")}'`);
+    return readFileSync(destino);
+  } finally {
+    rmSync(destino, { force: true });
+  }
 }

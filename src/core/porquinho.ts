@@ -35,7 +35,8 @@ export const AJUDA = `🐷 *Oi! Eu sou o Meu Porquinho.* Anoto seus gastos como 
 /desfazer — apaga o último lançamento
 /apagar 12 — apaga o lançamento #12
 /planilha — baixa a planilha Excel do mês (ou /planilha tudo)
-/categorias — lista as categorias`;
+/categorias — lista as categorias
+/backup — manda uma cópia do banco (só o dono)`;
 
 export async function processar(e: Entrada): Promise<Resposta> {
   // 1) Comandos com barra são resolvidos na hora, sem gastar IA.
