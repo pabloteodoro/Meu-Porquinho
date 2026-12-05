@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dados/
+.env
+*.log
+# sessão do WhatsApp (Baileys), quando chegar a hora
+auth_whatsapp/
